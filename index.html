@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZeldaDex — Zelda Fan API Explorer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+
+  <!-- ===================== NAVBAR (ALL CONTROLS INSIDE) ===================== -->
+  <header class="nav" role="banner">
+    <div class="nav__inner">
+      <!-- LEFT: Brand -->
+      <div class="nav__brand" aria-label="ZeldaDex">
+        <div class="brandMark" aria-hidden="true">
+          <!-- Triforce-ish mark (CSS triangles) -->
+          <span class="tri tri--top"></span>
+          <span class="tri tri--left"></span>
+          <span class="tri tri--right"></span>
+        </div>
+        <div class="brandText">
+          <div class="brandName">ZeldaDex</div>
+          <div class="brandSub">Zelda Fan API Explorer</div>
+        </div>
+      </div>
+
+      <!-- CENTER/RIGHT: Controls (single “toolbar” row) -->
+      <form id="searchForm" class="toolbar" autocomplete="off" aria-label="Search Zelda API">
+        <!-- Search -->
+        <div class="searchPill" role="search">
+          <span class="searchIcon" aria-hidden="true">⌕</span>
+          <input
+            id="queryInput"
+            class="searchInput"
+            type="text"
+            placeholder="Search by name (Link, Midna, Deku Tree...)"
+            aria-label="Search by name"
+          />
+          <button id="clearBtn" class="iconBtn iconBtn--pill" type="button" title="Clear">×</button>
+        </div>
+
+        <!-- Dropdowns -->
+        <div class="selectPill">
+          <label class="srOnly" for="categorySelect">Category</label>
+          <select id="categorySelect" class="select" aria-label="Select category">
+            <option value="games">Games</option>
+            <option value="characters">Characters</option>
+            <option value="places">Places</option>
+            <option value="monsters">Monsters</option>
+            <option value="items">Items</option>
+            <option value="bosses">Bosses</option>
+            <option value="dungeons">Dungeons</option>
+            <option value="staff">Staff</option>
+          </select>
+          <span class="selectHint">Category</span>
+        </div>
+
+        <div class="selectPill">
+          <label class="srOnly" for="limitSelect">Per page</label>
+          <select id="limitSelect" class="select" aria-label="Results per page">
+            <option value="8">8</option>
+            <option value="12" selected>12</option>
+            <option value="20">20</option>
+            <option value="40">40</option>
+          </select>
+          <span class="selectHint">Per Page</span>
+        </div>
+
+        <div class="selectPill">
+          <label class="srOnly" for="sortSelect">Sort</label>
+          <select id="sortSelect" class="select" aria-label="Sort results">
+            <option value="name-asc" selected>Name (A → Z)</option>
+            <option value="name-desc">Name (Z → A)</option>
+          </select>
+          <span class="selectHint">Sort</span>
+        </div>
+
+        <!-- Buttons -->
+        <button id="searchBtn" class="btn btn--primary" type="submit">Search</button>
+        <button id="randomBtn" class="btn btn--ghost" type="button" title="Load random page">Random</button>
+        <button id="loadMoreBtn" class="btn btn--ghost hidden" type="button">Load more</button>
+
+        <div class="btnGroup" role="group" aria-label="Toggles">
+          <button id="toggleFavsBtn" class="btn btn--ghost" type="button" aria-pressed="false">Favorites</button>
+          <button id="themeBtn" class="btn btn--ghost" type="button" aria-pressed="true" title="Toggle theme">Dark</button>
+          <button id="docsBtn" class="btn btn--ghost" type="button" aria-expanded="false">API Docs</button>
+        </div>
+      </form>
+
+      <!-- SECOND ROW INSIDE NAVBAR: Status line -->
+      <div class="nav__status" aria-live="polite" aria-atomic="true">
+        <div id="loadingBox" class="loading hidden">
+          <div class="spinner" aria-hidden="true"></div>
+          <div class="loading__text" id="loadingText">Loading…</div>
+        </div>
+
+        <div id="errorBox" class="error hidden" role="alert"></div>
+
+        <div id="metaBar" class="meta hidden">
+          <div id="metaText" class="meta__text"></div>
+          <div class="meta__hint">Tip: Click a card for details. Star to save favorites.</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN ===================== -->
+  <main class="main">
+    <section class="results" aria-label="Results section">
+      <div id="resultsGrid" class="grid" aria-label="Results"></div>
+    </section>
+  </main>
+
+  <!-- ===================== DOCS PANEL ===================== -->
+  <aside id="docsPanel" class="panel hidden" aria-label="API documentation panel">
+    <div class="panel__header">
+      <div>
+        <div class="panel__title">Project API Documentation</div>
+        <div class="panel__sub">Zelda Fan APIs (REST)</div>
+      </div>
+      <button id="closeDocsBtn" class="iconBtn" type="button" title="Close">×</button>
+    </div>
+
+    <div class="panel__body">
+      <div class="docGrid">
+        <div class="docCard">
+          <h3>1) Base URL</h3>
+          <p><code>https://zelda.fanapis.com/api</code></p>
+        </div>
+
+        <div class="docCard">
+          <h3>2) Endpoints Used</h3>
+          <ul>
+            <li><code>GET /games</code> — list games</li>
+            <li><code>GET /games/:id</code> — game details</li>
+            <li><code>GET /characters</code> — list characters</li>
+            <li><code>GET /characters/:id</code> — character details</li>
+            <li><code>GET /places</code> — list places</li>
+            <li><code>GET /places/:id</code> — place details</li>
+          </ul>
+        </div>
+
+        <div class="docCard">
+          <h3>3) Required Parameters</h3>
+          <p>This API supports pagination and search query params:</p>
+          <ul>
+            <li><code>limit</code> (default 20) — max items per response</li>
+            <li><code>page</code> (default 0) — page index</li>
+            <li><code>name</code> (optional) — search by name</li>
+          </ul>
+          <p class="muted">Example: <code>/characters?name=Midna&amp;limit=12&amp;page=0</code></p>
+        </div>
+
+        <div class="docCard">
+          <h3>4) Authentication</h3>
+          <p><strong>None.</strong> No API key required.</p>
+        </div>
+
+        <div class="docCard docCard--wide">
+          <h3>5) Sample JSON Response (fields used in this UI)</h3>
+          <pre class="codeBox"><code>{
+  "success": true,
+  "count": 2,
+  "data": [
+    {
+      "id": "…",
+      "name": "…",
+      "description": "…",
+      "appearances": ["https://zelda.fanapis.com/api/games/…"]
+    }
+  ]
+}</code></pre>
+          <p class="muted">
+            Note: Some categories have different fields; this UI always reads
+            <code>id</code>, <code>name</code>, <code>description</code>, and optionally
+            <code>appearances</code>/<code>inhabitants</code> if present.
+          </p>
+        </div>
+      </div>
+
+      <div class="credits">
+        <div>Credits: Data from Zelda Fan APIs</div>
+        <div class="muted">Docs: https://docs.zelda.fanapis.com/docs</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===================== DETAILS MODAL ===================== -->
+  <div id="modalBackdrop" class="modalBack hidden" aria-hidden="true"></div>
+  <section id="detailsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Details modal">
+    <div class="modal__header">
+      <div id="modalTitle" class="modal__title">Details</div>
+      <button id="closeModalBtn" class="iconBtn" type="button" title="Close">×</button>
+    </div>
+
+    <div class="modal__body">
+      <div id="modalBody" class="modal__content"></div>
+    </div>
+
+    <div class="modal__footer">
+      <button id="modalFavBtn" class="btn btn--primary" type="button">Toggle Favorite</button>
+      <button id="modalOpenBtn" class="btn btn--ghost" type="button">Open Endpoint</button>
+    </div>
+  </section>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="footer">
+    <div class="footer__inner">
+      <div>Made for API Project Rubric — ZeldaDex</div>
+      <div class="muted">API source: Zelda Fan APIs (educational use)</div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
